@@ -120,9 +120,9 @@ function drawRuns(page,text,x,y,size,fonts,rgb){
 function fitTextSize(text,size,min,max,fonts){if(!max)return size;const width=measureText(text,size,fonts);return width<=max?size:Math.max(min,size*max/width)}
 function wrapText(text,max,size,fonts){const lines=[];for(const paragraph of text.split(/\r?\n/)){let current='';for(const word of paragraph.match(/\S+\s*|\s+/g)||[]){if(measureText(current+word,size,fonts)<=max){current+=word;continue}if(current.trim()){lines.push(current.trimEnd());current=''}let piece='';for(const character of word){if(piece&&measureText(piece+character,size,fonts)>max){lines.push(piece);piece=''}piece+=character}current=piece}if(current.trim()||!lines.length)lines.push(current.trimEnd())}return lines}
 function drawField(page,position,value,fonts,rgb){
-const min=position.minSize||8,maxLines=position.lines||(position.lineHeight?2:1);
-if(maxLines>1){let size=position.size||8,lines;for(;;){lines=wrapText(value,position.maxWidth,size,fonts);if(lines.length<=maxLines||size<=min)break;size-=.5}if(lines.length>maxLines)lines=[...lines.slice(0,maxLines-1),lines.slice(maxLines-1).join(' ')];const lineHeight=position.lineHeight||size*1.2;lines.forEach((line,index)=>drawRuns(page,line,position.x,position.y-index*lineHeight,fitTextSize(line,size,min,position.maxWidth,fonts),fonts,rgb));return}
-const size=fitTextSize(value,position.size||8,min,position.maxWidth,fonts),width=measureText(value,size,fonts),
+const min=position.minsize||10,maxLines=position.lines||(position.lineHeight?2:1);
+if(maxLines>1){let size=position.size||10,lines;for(;;){lines=wrapText(value,position.maxWidth,size,fonts);if(lines.length<=maxLines||size<=min)break;size-=.5}if(lines.length>maxLines)lines=[...lines.slice(0,maxLines-1),lines.slice(maxLines-1).join(' ')];const lineHeight=position.lineHeight||size*1.2;lines.forEach((line,index)=>drawRuns(page,line,position.x,position.y-index*lineHeight,fitTextSize(line,size,min,position.maxWidth,fonts),fonts,rgb));return}
+const size=fitTextSize(value,position.size||10,min,position.maxWidth,fonts),width=measureText(value,size,fonts),
 x=position.align==='center-point'?position.x-width/2
  :position.align==='right-point'?position.x-width
  :position.align==='center'&&position.maxWidth?position.x+(position.maxWidth-width)/2
