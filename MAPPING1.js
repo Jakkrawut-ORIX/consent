@@ -7,30 +7,30 @@ const MAPPING1 = {
   file: './template-disclosure.pdf',
 
   fields: {
-    consentPlace: { page: 0, x: 386, y: 722, size: 12, maxWidth: 165 },
-    companyName: { page: 0, x: 164, y: 514, size: 12, maxWidth: 185 },
-    companyType: { page: 0, x: 442, y: 514, size: 12, maxWidth: 130 },
-    registrationDate: { page: 0, x: 138, y: 470, size: 12, maxWidth: 110 },
-    phoneNo: { page: 0, x: 420, y: 470, size: 12, maxWidth: 100 },
-    authorizedNameCenter: { page: 0, x: 398, y: 230, size: 10, maxWidth: 260, align: 'center-point' },
+    consentPlace: { page: 0, x: 386, y: 722, size: 14, maxWidth: 165 },
+    companyName: { page: 0, x: 164, y: 514, size: 14, maxWidth: 185 },
+    companyType: { page: 0, x: 442, y: 514, size: 14, maxWidth: 130 },
+    registrationDate: { page: 0, x: 138, y: 470, size: 14, maxWidth: 110 },
+    phoneNo: { page: 0, x: 420, y: 470, size: 14, maxWidth: 100 },
+    authorizedNameCenter: { page: 0, x: 398, y: 230, size: 12, maxWidth: 260, align: 'center-point' },
 authorizedName: [
-  { page: 0, x: 96, y: 448, size: 12, maxWidth: 125 },
-  { page: 0, x: 388, y: 230, size: 10, maxWidth: 120, align: 'right-point' }
+  { page: 0, x: 96, y: 448, size: 14, maxWidth: 125 },
+  { page: 0, x: 388, y: 230, size: 12, maxWidth: 120, align: 'right-point' }
 ],
 
 authorizedName2: [
-  { page: 0, x: 340, y: 448, size: 12, maxWidth: 130 },
-  { page: 0, x: 408, y: 230, size: 10, maxWidth: 120 }
+  { page: 0, x: 340, y: 448, size: 14, maxWidth: 130 },
+  { page: 0, x: 408, y: 230, size: 12, maxWidth: 120 }
 ],
   
-    registrarOffice: { page: 0, x: 384, y: 430, size: 12, maxWidth: 140 }
+    registrarOffice: { page: 0, x: 384, y: 430, size: 14, maxWidth: 140 }
   },
 
   registration: {
     mode: 'split',
     page: 0,
     y: 490,
-    size: 12,
+    size: 14,
     centers: [248, 276, 298, 320, 342, 372, 394, 416, 438, 462, 490, 512, 538]
   }
 };
