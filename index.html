@@ -47,23 +47,53 @@
 <script src="MAPPING2.js"></script>
 <script>
 'use strict';
-const FONT_BASE='https://cdn.jsdelivr.net/npm/@fontsource/noto-sans-thai@5.2.6/files/';
-const THAI_FONT_URL=FONT_BASE+'noto-sans-thai-thai-400-normal.woff';
-const LATIN_FONT_URL=FONT_BASE+'noto-sans-thai-latin-400-normal.woff';
+const THAI_FONT_URL = './THSarabunNew.ttf';
+const LATIN_FONT_URL = './THSarabunNew.ttf';
 const THAI_MONTHS=['มกราคม','กุมภาพันธ์','มีนาคม','เมษายน','พฤษภาคม','มิถุนายน','กรกฎาคม','สิงหาคม','กันยายน','ตุลาคม','พฤศจิกายน','ธันวาคม'];
 const form=document.getElementById('pdfForm'),registrationInput=document.getElementById('companyRegNo'),digitCount=document.getElementById('digitCount'),statusBox=document.getElementById('status'),submitButton=document.getElementById('submitButton'),dateInput=document.getElementById('documentDate');
 function getMapping(type){if(typeof MAPPING1==='undefined')throw Error('โหลด MAPPING1.js ไม่สำเร็จ');if(typeof MAPPING2==='undefined')throw Error('โหลด MAPPING2.js ไม่สำเร็จ');return type==='application'?MAPPING2:MAPPING1}
-async function loadBytes(url){const response=await fetch(url,{cache:'no-store'});if(!response.ok)throw Error(`โหลดไฟล์ไม่สำเร็จ (${response.status}): ${url}`);return new Uint8Array(await response.arrayBuffer())}
+async function loadBytes(url){
+
+    console.log(
+        'Loading:',
+        url
+    );
+
+    const response =
+        await fetch(url,{
+            cache:'no-store'
+        });
+
+    console.log(
+        'Status:',
+        response.status
+    );
+
+    if(!response.ok){
+        throw Error(
+            `โหลดไฟล์ไม่สำเร็จ (${response.status}) : ${url}`
+        );
+    }
+
+    return new Uint8Array(
+        await response.arrayBuffer()
+    );
+}
 function safeFileName(value){return String(value).replace(/[\\/:*?"<>|]/g,'-').replace(/\s+/g,' ').trim().slice(0,120)}
 function addDateFields(data){const m=/^(\d{4})-(\d{2})-(\d{2})$/.exec(data.documentDate||'');if(!m)return data;const year=+m[1]+543,month=+m[2],day=+m[3];data.dateDay=String(day);data.dateMonth=THAI_MONTHS[month-1];data.dateYear=String(year);data.dateShort=`${String(day).padStart(2,'0')}/${String(month).padStart(2,'0')}/${year}`;return data}
-const isThaiCharacter=c=>/[\u0E00-\u0E7F\u200B-\u200D]/.test(c);
-function splitRuns(text){const output=[];for(const character of text){const thai=isThaiCharacter(character),last=output[output.length-1];if(last&&last.thai===thai)last.text+=character;else output.push({thai,text:character})}return output}
+const isThaiCharacter = () => true;
+function splitRuns(text){
+    return [{
+        thai:true,
+        text:String(text || '')
+    }];
+}
 function measureText(text,size,fonts){return splitRuns(text).reduce((total,run)=>total+(run.thai?fonts.thai:fonts.latin).widthOfTextAtSize(run.text,size),0)}
 function drawRuns(page,text,x,y,size,fonts,rgb){for(const run of splitRuns(text)){const font=run.thai?fonts.thai:fonts.latin;page.drawText(run.text,{x,y,size,font,color:rgb(0,0,0)});x+=font.widthOfTextAtSize(run.text,size)}}
 function fitTextSize(text,size,min,max,fonts){if(!max)return size;const width=measureText(text,size,fonts);return width<=max?size:Math.max(min,size*max/width)}
 function wrapText(text,max,size,fonts){const lines=[];for(const paragraph of text.split(/\r?\n/)){let current='';for(const word of paragraph.match(/\S+\s*|\s+/g)||[]){if(measureText(current+word,size,fonts)<=max){current+=word;continue}if(current.trim()){lines.push(current.trimEnd());current=''}let piece='';for(const character of word){if(piece&&measureText(piece+character,size,fonts)>max){lines.push(piece);piece=''}piece+=character}current=piece}if(current.trim()||!lines.length)lines.push(current.trimEnd())}return lines}
 function drawField(page,position,value,fonts,rgb){
-const min=position.minSize||6,maxLines=position.lines||(position.lineHeight?2:1);
+const min=position.minSize||8,maxLines=position.lines||(position.lineHeight?2:1);
 if(maxLines>1){let size=position.size||8,lines;for(;;){lines=wrapText(value,position.maxWidth,size,fonts);if(lines.length<=maxLines||size<=min)break;size-=.5}if(lines.length>maxLines)lines=[...lines.slice(0,maxLines-1),lines.slice(maxLines-1).join(' ')];const lineHeight=position.lineHeight||size*1.2;lines.forEach((line,index)=>drawRuns(page,line,position.x,position.y-index*lineHeight,fitTextSize(line,size,min,position.maxWidth,fonts),fonts,rgb));return}
 const size=fitTextSize(value,position.size||8,min,position.maxWidth,fonts),width=measureText(value,size,fonts),
 x=position.align==='center-point'?position.x-width/2
@@ -73,10 +103,16 @@ x=position.align==='center-point'?position.x-width/2
 drawRuns(page,value,x,position.y,size,fonts,rgb)}
 let fontBytesCache;
 function loadFontBytes(){
-if(!fontBytesCache){
-fontBytesCache=Promise.all([loadBytes(THAI_FONT_URL),loadBytes(LATIN_FONT_URL).catch(()=>null)]).catch(e=>{fontBytesCache=null;throw e});
-}
-return fontBytesCache;
+    if(!fontBytesCache){
+        fontBytesCache = Promise.all([
+            loadBytes(THAI_FONT_URL),
+            loadBytes(LATIN_FONT_URL)
+        ]).catch(e=>{
+            fontBytesCache = null;
+            throw e;
+        });
+    }
+    return fontBytesCache;
 }
 function getAuthorizedState(data){
 const firstName=String(data.authorizedName||'').trim(),secondName=String(data.authorizedName2||'').trim(),names=[firstName,secondName].filter(Boolean);
@@ -89,7 +125,23 @@ const cfg=getMapping(type);
 if(!cfg?.file||!cfg?.fields||!cfg?.registration)throw Error(`โครงสร้าง Mapping ของ ${type} ไม่ครบ`);
 const{PDFDocument,StandardFonts,rgb}=PDFLib,doc=await PDFDocument.load(await loadBytes(cfg.file));
 doc.registerFontkit(fontkit);
-const[thaiBytes,latinBytes]=await loadFontBytes(),fonts={thai:await doc.embedFont(thaiBytes,{subset:true}),latin:latinBytes?await doc.embedFont(latinBytes,{subset:true}):await doc.embedFont(StandardFonts.Helvetica)},pages=doc.getPages(),authorized=getAuthorizedState(data),isApplication=type==='application';
+const [thaiBytes, latinBytes] =
+    await loadFontBytes();
+
+const fonts = {
+    thai: await doc.embedFont(
+        thaiBytes,
+        { subset:false }
+    ),
+    latin: await doc.embedFont(
+        latinBytes,
+        { subset:false }
+    )
+};
+
+const pages = doc.getPages();
+const authorized = getAuthorizedState(data);
+const isApplication = type === 'application';
 const useSingle=isApplication||!!cfg.fields.authorizedNameCenter,centerPos=[].concat(cfg.fields.authorizedNameCenter||[])[0],usePair=authorized.count===2&&!!centerPos&&typeof centerPos.pairGap==='number';
 for(const[fieldName,mappingValue]of Object.entries(cfg.fields)){
 const isAuth=fieldName==='authorizedName'||fieldName==='authorizedName2';
@@ -130,7 +182,33 @@ function validateForm(data){let valid=true;['companyName','companyRegNo','regist
 function downloadPdf(bytes,name){const url=URL.createObjectURL(new Blob([bytes],{type:'application/pdf'})),a=document.createElement('a');a.href=url;a.download=name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),2000)}
 function setToday(){const d=new Date();dateInput.value=`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`}
 setToday();
-registrationInput.addEventListener('input',()=>{registrationInput.value=registrationInput.value.replace(/\D/g,'').slice(0,13);digitCount.textContent=`${registrationInput.value.length}/13 หลัก`;digitCount.classList.toggle('complete',registrationInput.value.length===13)});
+async function loadBytes(url){
+
+    console.log(
+        'Loading:',
+        url
+    );
+
+    const response =
+        await fetch(url,{
+            cache:'no-store'
+        });
+
+    console.log(
+        'Status:',
+        response.status
+    );
+
+    if(!response.ok){
+        throw Error(
+            `โหลดไฟล์ไม่สำเร็จ (${response.status}) : ${url}`
+        );
+    }
+
+    return new Uint8Array(
+        await response.arrayBuffer()
+    );
+}
 document.getElementById('dbdHomeButton').addEventListener('click',()=>window.open('https://datawarehouse.dbd.go.th/','_blank','noopener'));
 document.getElementById('dbdLookupButton').addEventListener('click',()=>{if(!/^\d{13}$/.test(registrationInput.value)){showError('companyRegNo','กรุณากรอกเลขทะเบียนให้ครบ 13 หลัก');registrationInput.focus();return}showError('companyRegNo');window.open('https://datawarehouse.dbd.go.th/company/profile/5'+registrationInput.value,'_blank','noopener')});
 form.addEventListener('reset',()=>setTimeout(()=>{document.querySelectorAll('.invalid').forEach(el=>{el.classList.remove('invalid');el.setAttribute('aria-invalid','false')});document.querySelectorAll('.error-message').forEach(el=>el.textContent='');digitCount.textContent='0/13 หลัก';digitCount.classList.remove('complete');statusBox.textContent='';statusBox.className='';setToday()}));
