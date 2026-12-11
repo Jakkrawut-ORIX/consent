@@ -6,7 +6,7 @@
 <meta http-equiv="Cache-Control" content="no-cache,no-store,must-revalidate">
 <title>ระบบสร้างหนังสือให้ความยินยอมและใบคำขอสินเชื่อ</title>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Sarabun:wght@400;500;600&display=swap" rel="stylesheet">
+<link rel="preconnect" href="https://fonts.googleapis.com">
 <script src="https://cdn.jsdelivr.net/npm/pdf-lib@1.17.1/dist/pdf-lib.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/@pdf-lib/fontkit@1.1.1/dist/fontkit.umd.min.js"></script>
 <style>
@@ -89,7 +89,34 @@ function splitRuns(text){
     }];
 }
 function measureText(text,size,fonts){return splitRuns(text).reduce((total,run)=>total+(run.thai?fonts.thai:fonts.latin).widthOfTextAtSize(run.text,size),0)}
-function drawRuns(page,text,x,y,size,fonts,rgb){for(const run of splitRuns(text)){const font=run.thai?fonts.thai:fonts.latin;page.drawText(run.text,{x,y,size,font,color:rgb(0,0,0)});x+=font.widthOfTextAtSize(run.text,size)}}
+function drawRuns(page,text,x,y,size,fonts,rgb){
+
+    for(const run of splitRuns(text)){
+
+        const font =
+            run.thai
+                ? fonts.thai
+                : fonts.latin;
+
+        page.drawText(
+            run.text,
+            {
+                x,
+                y,
+                size,
+                font,
+                color: rgb(0,0,0)
+            }
+        );
+
+        if(run.text){
+            x += font.widthOfTextAtSize(
+                run.text,
+                size
+            );
+        }
+    }
+}
 function fitTextSize(text,size,min,max,fonts){if(!max)return size;const width=measureText(text,size,fonts);return width<=max?size:Math.max(min,size*max/width)}
 function wrapText(text,max,size,fonts){const lines=[];for(const paragraph of text.split(/\r?\n/)){let current='';for(const word of paragraph.match(/\S+\s*|\s+/g)||[]){if(measureText(current+word,size,fonts)<=max){current+=word;continue}if(current.trim()){lines.push(current.trimEnd());current=''}let piece='';for(const character of word){if(piece&&measureText(piece+character,size,fonts)>max){lines.push(piece);piece=''}piece+=character}current=piece}if(current.trim()||!lines.length)lines.push(current.trimEnd())}return lines}
 function drawField(page,position,value,fonts,rgb){
@@ -123,7 +150,8 @@ if(typeof PDFLib==='undefined')throw Error('โหลด pdf-lib ไม่สำ
 if(typeof fontkit==='undefined')throw Error('โหลด fontkit ไม่สำเร็จ');
 const cfg=getMapping(type);
 if(!cfg?.file||!cfg?.fields||!cfg?.registration)throw Error(`โครงสร้าง Mapping ของ ${type} ไม่ครบ`);
-const{PDFDocument,StandardFonts,rgb}=PDFLib,doc=await PDFDocument.load(await loadBytes(cfg.file));
+const { PDFDocument, rgb } = PDFLib,
+      doc = await PDFDocument.load(await loadBytes(cfg.file));
 doc.registerFontkit(fontkit);
 const [thaiBytes, latinBytes] =
     await loadFontBytes();
@@ -182,35 +210,82 @@ function validateForm(data){let valid=true;['companyName','companyRegNo','regist
 function downloadPdf(bytes,name){const url=URL.createObjectURL(new Blob([bytes],{type:'application/pdf'})),a=document.createElement('a');a.href=url;a.download=name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),2000)}
 function setToday(){const d=new Date();dateInput.value=`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`}
 setToday();
-async function loadBytes(url){
 
-    console.log(
-        'Loading:',
-        url
+function updateRegistrationInput(){
+
+    registrationInput.value =
+        registrationInput.value
+        .replace(/\D/g,'')
+        .slice(0,13);
+
+    const len =
+        registrationInput.value.length;
+
+    digitCount.textContent =
+        `${len}/13 หลัก`;
+
+    digitCount.classList.toggle(
+        'complete',
+        len === 13
     );
 
-    const response =
-        await fetch(url,{
-            cache:'no-store'
-        });
-
-    console.log(
-        'Status:',
-        response.status
-    );
-
-    if(!response.ok){
-        throw Error(
-            `โหลดไฟล์ไม่สำเร็จ (${response.status}) : ${url}`
+    if(len === 13){
+        showError(
+            'companyRegNo',
+            ''
         );
     }
-
-    return new Uint8Array(
-        await response.arrayBuffer()
-    );
 }
-document.getElementById('dbdHomeButton').addEventListener('click',()=>window.open('https://datawarehouse.dbd.go.th/','_blank','noopener'));
-document.getElementById('dbdLookupButton').addEventListener('click',()=>{if(!/^\d{13}$/.test(registrationInput.value)){showError('companyRegNo','กรุณากรอกเลขทะเบียนให้ครบ 13 หลัก');registrationInput.focus();return}showError('companyRegNo');window.open('https://datawarehouse.dbd.go.th/company/profile/5'+registrationInput.value,'_blank','noopener')});
+
+registrationInput.addEventListener(
+    'input',
+    updateRegistrationInput
+);
+
+registrationInput.addEventListener(
+    'paste',
+    () => requestAnimationFrame(
+        updateRegistrationInput
+    )
+);
+
+/* เปิด DBD DataWarehouse */
+document.getElementById('dbdHomeButton')
+.addEventListener('click', () => {
+
+    window.open(
+        'https://datawarehouse.dbd.go.th/',
+        '_blank',
+        'noopener'
+    );
+
+});
+
+/* ค้นหาบริษัทจากเลขทะเบียน */
+document.getElementById('dbdLookupButton')
+.addEventListener('click', () => {
+
+    if (!/^\d{13}$/.test(registrationInput.value)) {
+
+        showError(
+            'companyRegNo',
+            'กรุณากรอกเลขทะเบียนให้ครบ 13 หลัก'
+        );
+
+        registrationInput.focus();
+        return;
+    }
+
+    showError('companyRegNo');
+
+    window.open(
+        'https://datawarehouse.dbd.go.th/company/profile/5' +
+        registrationInput.value,
+        '_blank',
+        'noopener'
+    );
+
+});
 form.addEventListener('reset',()=>setTimeout(()=>{document.querySelectorAll('.invalid').forEach(el=>{el.classList.remove('invalid');el.setAttribute('aria-invalid','false')});document.querySelectorAll('.error-message').forEach(el=>el.textContent='');digitCount.textContent='0/13 หลัก';digitCount.classList.remove('complete');statusBox.textContent='';statusBox.className='';setToday()}));
 form.addEventListener('submit',async event=>{event.preventDefault();const data=collectFormData();if(!validateForm(data)){statusBox.className='error';statusBox.textContent='กรุณาตรวจสอบข้อมูลที่ไฮไลต์';document.querySelector('.invalid')?.focus();return}submitButton.disabled=true;statusBox.className='loading';statusBox.textContent='กำลังโหลด Template และสร้าง PDF...';try{const types=data.template==='both'?['application','disclosure']:[data.template];for(const type of types){const result=await createPdf(data,type);downloadPdf(result.bytes,result.name);await new Promise(resolve=>setTimeout(resolve,700))}statusBox.className='success';statusBox.textContent='สร้างและดาวน์โหลดเอกสารเรียบร้อยแล้ว'}catch(error){console.error(error);statusBox.className='error';statusBox.textContent=error instanceof Error?`สร้าง PDF ไม่สำเร็จ: ${error.message}`:'สร้าง PDF ไม่สำเร็จ'}finally{submitButton.disabled=false}});
 </script>
